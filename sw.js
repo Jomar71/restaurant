@@ -1,23 +1,11 @@
-const CACHE_NAME = "carta-postres-ar-v1";
+const CACHE_NAME = "carta-postres-ar-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./web-assets/icon.svg",
-  "./web-assets/images/dessert_tarta_queso.jpg",
-  "./web-assets/images/dessert_coulant.jpg",
-  "./web-assets/images/dessert_tiramisu.jpg",
-  "./web-assets/images/dessert_creme_brulee.jpg",
-  "./web-assets/images/dessert_brownie.jpg",
-  "./web-assets/images/dessert_churros.jpg",
-  "./web-assets/models/tarta_queso.glb",
-  "./web-assets/models/coulant_chocolate.glb",
-  "./web-assets/models/tiramisu.glb",
-  "./web-assets/models/creme_brulee.glb",
-  "./web-assets/models/brownie.glb",
-  "./web-assets/models/churros.glb"
+  "./web-assets/icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -36,9 +24,18 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Network-first: garantiza que los clientes siempre vean las fotos y modelos más recientes en GitHub Pages
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
