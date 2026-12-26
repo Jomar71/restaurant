@@ -1,0 +1,19 @@
+{
+  "name": "Carta Postres AR",
+  "short_name": "Postres AR",
+  "description": "Carta de postres interactiva en Realidad Aumentada 3D a tamaño real (plato Ø 24 cm) para Android y iPhone.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121110",
+  "theme_color": "#121110",
+  "icons": [
+    {
+      "src": "./web-assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
