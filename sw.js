@@ -1,4 +1,4 @@
-const CACHE_NAME = "carta-postres-ar-v2";
+const CACHE_NAME = "carta-postres-ar-v3";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

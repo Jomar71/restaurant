@@ -1,4 +1,4 @@
-const ASSET_VERSION = "v2";
+const ASSET_VERSION = "v3";
 
 const DESSERTS = [
   {
