@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v8" />
+  <link rel="stylesheet" href="./styles.css?v9" />
   <!-- Google Model Viewer: WebAR nativo para Android (ARCore / Scene Viewer) y iPhone (AR Quick Look) -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
@@ -141,13 +141,17 @@
       </button>
     </div>
 
-    <div class="viewer-stage">
+    <div class="viewer-stage" id="viewerStage">
+      <!-- Cámara trasera en vivo para modo "En tu mesa" compatible al 100% con cualquier Android/iPhone -->
+      <video id="cameraFeed" class="camera-feed hidden" autoplay playsinline muted></video>
+      <div class="table-reticle hidden" id="tableReticle" aria-hidden="true"></div>
+
       <model-viewer
         id="dessertModelViewer"
         src=""
         alt="Modelo 3D del postre"
         ar
-        ar-modes="webxr scene-viewer quick-look"
+        ar-modes="webxr quick-look"
         ar-placement="floor"
         ar-scale="fixed"
         camera-controls
@@ -200,11 +204,11 @@
           <path d="M3 7l9 5 9-5"/>
           <path d="M12 12v10"/>
         </svg>
-        <span>Colocar en mi mesa</span>
+        <span id="launchArBtnText">Colocar en mi mesa</span>
       </button>
     </div>
   </section>
 
-  <script src="./app.js?v8"></script>
+  <script src="./app.js?v9"></script>
 </body>
 </html>

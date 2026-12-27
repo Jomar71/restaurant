@@ -1,4 +1,4 @@
-const CACHE_NAME = "carta-postres-ar-v8";
+const CACHE_NAME = "carta-postres-ar-v9";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

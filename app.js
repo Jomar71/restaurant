@@ -1,4 +1,4 @@
-const ASSET_VERSION = "v8";
+const ASSET_VERSION = "v9";
 const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
@@ -80,6 +80,10 @@ const modalDessertDesc = document.getElementById("modalDessertDesc");
 const modalDessertAllergens = document.getElementById("modalDessertAllergens");
 const arStatusMsg = document.getElementById("arStatusMsg");
 const launchArBtn = document.getElementById("launchArBtn");
+const launchArBtnText = document.getElementById("launchArBtnText");
+const cameraFeed = document.getElementById("cameraFeed");
+const tableReticle = document.getElementById("tableReticle");
+const viewerHint = document.getElementById("viewerHint");
 const modelProgressWrap = document.getElementById("modelProgressWrap");
 const modelProgressFill = document.getElementById("modelProgressFill");
 const modelProgressLabel = document.getElementById("modelProgressLabel");
@@ -89,6 +93,16 @@ let isAutoRotating = true;
 let pointerDownPos = null;
 let currentDessert = null;
 let isModelLoaded = false;
+let cameraStream = null;
+let isCameraArActive = false;
+let webXrSupported = false;
+
+// Detectar soporte real de WebXR immersive-ar sin lanzar nunca Scene Viewer externo
+if (navigator.xr && typeof navigator.xr.isSessionSupported === "function") {
+  navigator.xr.isSessionSupported("immersive-ar")
+    .then((supported) => { webXrSupported = Boolean(supported); })
+    .catch(() => { webXrSupported = false; });
+}
 
 function hapticTap(ms = 24) {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -198,7 +212,58 @@ modelViewer.addEventListener("load", () => {
   }
 });
 
+function stopCameraAr() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+  }
+  if (cameraFeed) {
+    cameraFeed.srcObject = null;
+    cameraFeed.classList.add("hidden");
+  }
+  if (tableReticle) tableReticle.classList.add("hidden");
+  arModal.classList.remove("camera-active");
+  isCameraArActive = false;
+  if (launchArBtnText) launchArBtnText.textContent = "Colocar en mi mesa";
+  if (viewerHint) {
+    viewerHint.textContent = "Toca el postre para ver u ocultar la ficha · Arrastra para girar 360°";
+  }
+}
+
+async function startCameraAr() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showStatusMessage("Tu navegador no permite acceso a la cámara. Puedes explorar el postre en 360°.");
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+      audio: false
+    });
+    cameraFeed.srcObject = cameraStream;
+    await cameraFeed.play();
+    cameraFeed.classList.remove("hidden");
+    if (tableReticle) tableReticle.classList.remove("hidden");
+    arModal.classList.add("camera-active");
+    isCameraArActive = true;
+    floatingLabel.classList.add("collapsed");
+    arStatusMsg.classList.add("hidden");
+    if (launchArBtnText) launchArBtnText.textContent = "Salir de cámara";
+    if (viewerHint) {
+      viewerHint.textContent = "Apunta a tu mesa · Arrastra para girar y pellizca para ajustar";
+    }
+    hapticTap(36);
+  } catch (_err) {
+    showStatusMessage("Concede permiso de cámara en tu navegador para ver el postre sobre tu mesa.");
+  }
+}
+
 function closeArModal() {
+  stopCameraAr();
   arModal.classList.add("hidden");
   document.body.style.overflow = "";
 }
@@ -271,60 +336,36 @@ modelViewer.addEventListener("pointerup", (e) => {
   }
 });
 
-function openAndroidSceneViewer(dessert) {
-  const absModelUrl = new URL(dessert.model, window.location.href).href.split("?")[0];
-  const resizable = isScaleLocked ? "false" : "true";
-  const sceneViewerUrl =
-    `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(absModelUrl)}` +
-    `&mode=ar_preferred&title=${encodeURIComponent(dessert.name)}` +
-    `&resizable=${resizable}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
-    `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end;`;
-  window.location.href = sceneViewerUrl;
-}
-
-// Lanzar AR de forma síncrona (WebXR en Chrome Android, Scene Viewer fallback y Quick Look en iPhone)
+// Solución definitiva:
+// 1. iPhone Safari -> Apple AR Quick Look nativo
+// 2. Android con WebXR real -> Chrome WebXR nativo dentro del navegador
+// 3. Cualquier otro Android (Xiaomi, Redmi, etc. sin WebXR) -> Cámara trasera en vivo con el postre 3D sobre la mesa (nunca se congela en pantalla blanca)
 launchArBtn.addEventListener("click", () => {
   hapticTap(32);
 
   if (!currentDessert) return;
 
-  const ua = navigator.userAgent || "";
-  const isAndroid = /Android/i.test(ua);
+  if (isCameraArActive) {
+    stopCameraAr();
+    return;
+  }
 
-  if (modelViewer.canActivateAR) {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if ((isIOS || webXrSupported) && modelViewer.canActivateAR) {
     try {
       const result = modelViewer.activateAR();
       if (result && typeof result.catch === "function") {
-        result.catch(() => {
-          if (isAndroid) {
-            openAndroidSceneViewer(currentDessert);
-          } else {
-            showStatusMessage("No se pudo abrir la cámara AR. Puedes explorar el postre en 360° aquí mismo.");
-          }
-        });
+        result.catch(() => startCameraAr());
       }
       return;
     } catch (_err) {
-      if (isAndroid) {
-        openAndroidSceneViewer(currentDessert);
-        return;
-      }
+      // Fallback directo a cámara en vivo
     }
   }
 
-  if (isAndroid) {
-    openAndroidSceneViewer(currentDessert);
-    return;
-  }
-
-  if (!isModelLoaded) {
-    showStatusMessage("Terminando de preparar el postre en 3D… inténtalo de nuevo en un momento.");
-    return;
-  }
-
-  showStatusMessage(
-    "Abre esta carta en Safari (iPhone) o Chrome (Android) para proyectar el plato sobre tu mesa."
-  );
+  startCameraAr();
 });
 
 modelViewer.addEventListener("ar-status", (event) => {
