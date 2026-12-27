@@ -1,4 +1,4 @@
-const CACHE_NAME = "carta-postres-ar-v7";
+const CACHE_NAME = "carta-postres-ar-v8";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -13,16 +13,15 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Cache-first para imágenes y modelos versionados (?v6) = apertura instantánea tras la 1ª visita.
-// Network-first para HTML/CSS/JS = actualizaciones inmediatas desde GitHub Pages.
+// Cache-first para imágenes y modelos .glb (carga instantánea tras la 1ª visita).
+// Network-first para HTML/CSS/JS (actualizaciones inmediatas desde GitHub Pages).
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  const isVersionedMedia =
-    url.search.includes("v7") &&
-    (url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png") || url.pathname.endsWith(".glb"));
+  const isMedia =
+    url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png") || url.pathname.endsWith(".glb");
 
-  if (isVersionedMedia) {
+  if (isMedia) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;

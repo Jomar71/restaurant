@@ -1,4 +1,4 @@
-const ASSET_VERSION = "v7";
+const ASSET_VERSION = "v8";
 const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
@@ -9,7 +9,7 @@ const DESSERTS = [
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,50 €",
     image: `./web-assets/images/tarta_queso.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/tarta_queso.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/tarta_queso.glb"
   },
   {
     id: "coulant_chocolate",
@@ -18,7 +18,7 @@ const DESSERTS = [
     allergens: "Alérgenos: gluten, lácteos, huevo",
     price: "9,00 €",
     image: `./web-assets/images/coulant_chocolate.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/coulant_chocolate.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/coulant_chocolate.glb"
   },
   {
     id: "tiramisu",
@@ -27,7 +27,7 @@ const DESSERTS = [
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,00 €",
     image: `./web-assets/images/tiramisu.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/tiramisu.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/tiramisu.glb"
   },
   {
     id: "creme_brulee",
@@ -36,7 +36,7 @@ const DESSERTS = [
     allergens: "Alérgenos: lácteos, huevo",
     price: "8,50 €",
     image: `./web-assets/images/creme_brulee.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/creme_brulee.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/creme_brulee.glb"
   },
   {
     id: "brownie",
@@ -45,7 +45,7 @@ const DESSERTS = [
     allergens: "Alérgenos: gluten, lácteos, frutos secos",
     price: "8,50 €",
     image: `./web-assets/images/brownie.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/brownie.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/brownie.glb"
   },
   {
     id: "churros",
@@ -54,7 +54,7 @@ const DESSERTS = [
     allergens: "Alérgenos: gluten, lácteos",
     price: "7,50 €",
     image: `./web-assets/images/churros.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/churros.glb?${ASSET_VERSION}`
+    model: "./web-assets/models/churros.glb"
   }
 ];
 
@@ -271,33 +271,49 @@ modelViewer.addEventListener("pointerup", (e) => {
   }
 });
 
-// Lanzar AR de forma síncrona (compatible con iOS Safari, Android Chrome y navegadores de escáner QR)
+function openAndroidSceneViewer(dessert) {
+  const absModelUrl = new URL(dessert.model, window.location.href).href.split("?")[0];
+  const resizable = isScaleLocked ? "false" : "true";
+  const sceneViewerUrl =
+    `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(absModelUrl)}` +
+    `&mode=ar_preferred&title=${encodeURIComponent(dessert.name)}` +
+    `&resizable=${resizable}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;` +
+    `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end;`;
+  window.location.href = sceneViewerUrl;
+}
+
+// Lanzar AR de forma síncrona (WebXR en Chrome Android, Scene Viewer fallback y Quick Look en iPhone)
 launchArBtn.addEventListener("click", () => {
   hapticTap(32);
 
   if (!currentDessert) return;
 
+  const ua = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(ua);
+
   if (modelViewer.canActivateAR) {
     try {
-      modelViewer.activateAR();
+      const result = modelViewer.activateAR();
+      if (result && typeof result.catch === "function") {
+        result.catch(() => {
+          if (isAndroid) {
+            openAndroidSceneViewer(currentDessert);
+          } else {
+            showStatusMessage("No se pudo abrir la cámara AR. Puedes explorar el postre en 360° aquí mismo.");
+          }
+        });
+      }
       return;
     } catch (_err) {
-      // Continuar al fallback nativo de Android Scene Viewer si aplica
+      if (isAndroid) {
+        openAndroidSceneViewer(currentDessert);
+        return;
+      }
     }
   }
 
-  // Fallback directo para Android (funciona incluso desde lectores QR integrados o navegadores in-app)
-  const ua = navigator.userAgent || "";
-  const isAndroid = /Android/i.test(ua);
   if (isAndroid) {
-    const absModelUrl = new URL(currentDessert.model, window.location.href).href;
-    const resizable = isScaleLocked ? "false" : "true";
-    const sceneViewerUrl =
-      `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(absModelUrl)}` +
-      `&mode=ar_preferred&title=${encodeURIComponent(currentDessert.name)}` +
-      `&resizable=${resizable}#Intent;scheme=https;package=com.google.ar.core;` +
-      `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end;`;
-    window.location.href = sceneViewerUrl;
+    openAndroidSceneViewer(currentDessert);
     return;
   }
 
