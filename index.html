@@ -165,6 +165,13 @@
         bounds="tight"
         interaction-prompt="none"
       >
+        <!-- Barra de progreso dorada mientras descarga el modelo 3D -->
+        <div slot="progress-bar" class="model-progress-wrap" id="modelProgressWrap">
+          <div class="model-progress-label" id="modelProgressLabel">Cargando postre 3D…</div>
+          <div class="model-progress-track">
+            <div class="model-progress-fill" id="modelProgressFill"></div>
+          </div>
+        </div>
         <!-- Botón nativo de lanzamiento AR gestionado por model-viewer en Android y iOS -->
         <button slot="ar-button" id="nativeArSlotBtn" class="hidden-ar-slot"></button>
       </model-viewer>

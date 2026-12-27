@@ -1,4 +1,4 @@
-const CACHE_NAME = "carta-postres-ar-v5";
+const CACHE_NAME = "carta-postres-ar-v6";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -13,15 +13,40 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Siempre red primero; no cachea modelos .glb ni fotos para que los reemplazos se vean de inmediato en el QR
+// Cache-first para imágenes y modelos versionados (?v6) = apertura instantánea tras la 1ª visita.
+// Network-first para HTML/CSS/JS = actualizaciones inmediatas desde GitHub Pages.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.pathname.endsWith(".glb") || url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png")) {
-    event.respondWith(fetch(event.request, { cache: "no-store" }));
+  const isVersionedMedia =
+    url.search.includes("v6") &&
+    (url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png") || url.pathname.endsWith(".glb"));
+
+  if (isVersionedMedia) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
     return;
   }
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

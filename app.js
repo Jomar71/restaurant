@@ -1,4 +1,4 @@
-const CACHE_BUST = `v5-${Date.now()}`;
+const ASSET_VERSION = "v6";
 const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
@@ -8,8 +8,8 @@ const DESSERTS = [
     description: "Cremosa al horno con compota de frutos rojos",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/tarta_queso.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/tarta_queso.glb?${CACHE_BUST}`
+    image: `./web-assets/images/tarta_queso.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/tarta_queso.glb?${ASSET_VERSION}`
   },
   {
     id: "coulant_chocolate",
@@ -17,8 +17,8 @@ const DESSERTS = [
     description: "Corazón fundido de cacao con helado de vainilla",
     allergens: "Alérgenos: gluten, lácteos, huevo",
     price: "9,00 €",
-    image: `./web-assets/images/coulant_chocolate.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/coulant_chocolate.glb?${CACHE_BUST}`
+    image: `./web-assets/images/coulant_chocolate.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/coulant_chocolate.glb?${ASSET_VERSION}`
   },
   {
     id: "tiramisu",
@@ -26,8 +26,8 @@ const DESSERTS = [
     description: "Mascarpone artesanal, café y cacao puro",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,00 €",
-    image: `./web-assets/images/tiramisu.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/tiramisu.glb?${CACHE_BUST}`
+    image: `./web-assets/images/tiramisu.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/tiramisu.glb?${ASSET_VERSION}`
   },
   {
     id: "creme_brulee",
@@ -35,8 +35,8 @@ const DESSERTS = [
     description: "Crema de vainilla bourbon con azúcar caramelizado",
     allergens: "Alérgenos: lácteos, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/creme_brulee.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/creme_brulee.glb?${CACHE_BUST}`
+    image: `./web-assets/images/creme_brulee.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/creme_brulee.glb?${ASSET_VERSION}`
   },
   {
     id: "brownie",
@@ -44,8 +44,8 @@ const DESSERTS = [
     description: "Bizcocho tibio de chocolate, avellanas y vainilla",
     allergens: "Alérgenos: gluten, lácteos, frutos secos",
     price: "8,50 €",
-    image: `./web-assets/images/brownie.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/brownie.glb?${CACHE_BUST}`
+    image: `./web-assets/images/brownie.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/brownie.glb?${ASSET_VERSION}`
   },
   {
     id: "churros",
@@ -53,8 +53,8 @@ const DESSERTS = [
     description: "Crujientes artesanos con taza de chocolate negro",
     allergens: "Alérgenos: gluten, lácteos",
     price: "7,50 €",
-    image: `./web-assets/images/churros.jpg?${CACHE_BUST}`,
-    model: `./web-assets/models/churros.glb?${CACHE_BUST}`
+    image: `./web-assets/images/churros.jpg?${ASSET_VERSION}`,
+    model: `./web-assets/models/churros.glb?${ASSET_VERSION}`
   }
 ];
 
@@ -80,6 +80,9 @@ const modalDessertDesc = document.getElementById("modalDessertDesc");
 const modalDessertAllergens = document.getElementById("modalDessertAllergens");
 const arStatusMsg = document.getElementById("arStatusMsg");
 const launchArBtn = document.getElementById("launchArBtn");
+const modelProgressWrap = document.getElementById("modelProgressWrap");
+const modelProgressFill = document.getElementById("modelProgressFill");
+const modelProgressLabel = document.getElementById("modelProgressLabel");
 
 let isScaleLocked = true;
 let isAutoRotating = true;
@@ -99,7 +102,7 @@ function renderMenu() {
     card.style.animationDelay = `${idx * 65}ms`;
     card.innerHTML = `
       <div class="dessert-photo-frame">
-        <img class="dessert-photo" src="${dessert.image}" alt="${dessert.name}" loading="lazy" />
+        <img class="dessert-photo" src="${dessert.image}" alt="${dessert.name}" decoding="async" fetchpriority="${idx < 4 ? "high" : "auto"}" />
       </div>
       <h2 class="dessert-name">${dessert.name}</h2>
       <p class="dessert-desc">${dessert.description}</p>
@@ -144,6 +147,11 @@ function openArModal(dessert) {
 
   modelViewer.scale = "1 1 1";
   modelViewer.setAttribute("poster", dessert.image);
+  if (modelProgressWrap) {
+    modelProgressWrap.classList.remove("hide");
+    modelProgressFill.style.width = "10%";
+    modelProgressLabel.textContent = "Cargando postre 3D…";
+  }
   modelViewer.setAttribute("src", dessert.model);
   modelViewer.setAttribute("alt", `${dessert.name} en plato de 24 cm a escala real`);
   modelViewer.setAttribute("ar-scale", "fixed");
@@ -153,8 +161,20 @@ function openArModal(dessert) {
   document.body.style.overflow = "hidden";
 }
 
+// Barra de progreso fluida mientras descarga el modelo 3D
+modelViewer.addEventListener("progress", (event) => {
+  if (!modelProgressWrap) return;
+  const pct = Math.round((event.detail.totalProgress || 0) * 100);
+  modelProgressFill.style.width = `${Math.max(8, pct)}%`;
+  modelProgressLabel.textContent = pct >= 100 ? "Listo en 3D" : `Cargando postre 3D… ${pct}%`;
+  if (pct >= 100) {
+    setTimeout(() => modelProgressWrap.classList.add("hide"), 220);
+  }
+});
+
 // Auto-calibrar cualquier modelo .glb (Meshy, Tripo3D, Polycam) a diámetro exacto de 24 cm (0.24 m)
 modelViewer.addEventListener("load", () => {
+  if (modelProgressWrap) modelProgressWrap.classList.add("hide");
   try {
     modelViewer.scale = "1 1 1";
     const dims = modelViewer.getDimensions();
