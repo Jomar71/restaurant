@@ -276,7 +276,6 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  backdrop-filter: blur(8px);
 }
 
 .onboarding-card {
@@ -421,12 +420,11 @@ model-viewer {
   bottom: 42px;
   transform: translateX(-50%);
   width: min(240px, 72%);
-  background: rgba(18, 17, 16, 0.86);
+  background: rgba(18, 17, 16, 0.92);
   border: 0.8px solid rgba(197, 160, 89, 0.7);
   border-radius: 999px;
   padding: 8px 14px;
   text-align: center;
-  backdrop-filter: blur(6px);
   transition: opacity 0.25s ease;
 }
 
@@ -482,12 +480,11 @@ model-viewer {
 }
 
 .floating-label {
-  background: var(--matte-translucent);
+  background: rgba(18, 17, 16, 0.92);
   border: 0.9px solid rgba(197, 160, 89, 0.82);
   border-radius: 8px;
   padding: 12px 14px;
-  backdrop-filter: blur(8px);
-  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .floating-label.collapsed {

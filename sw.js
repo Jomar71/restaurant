@@ -1,4 +1,4 @@
-const CACHE_NAME = "carta-postres-ar-v6";
+const CACHE_NAME = "carta-postres-ar-v7";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   const isVersionedMedia =
-    url.search.includes("v6") &&
+    url.search.includes("v7") &&
     (url.pathname.endsWith(".jpg") || url.pathname.endsWith(".png") || url.pathname.endsWith(".glb"));
 
   if (isVersionedMedia) {

@@ -1,4 +1,4 @@
-const ASSET_VERSION = "v6";
+const ASSET_VERSION = "v7";
 const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
@@ -87,6 +87,8 @@ const modelProgressLabel = document.getElementById("modelProgressLabel");
 let isScaleLocked = true;
 let isAutoRotating = true;
 let pointerDownPos = null;
+let currentDessert = null;
+let isModelLoaded = false;
 
 function hapticTap(ms = 24) {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -130,6 +132,8 @@ function renderMenu() {
 }
 
 function openArModal(dessert) {
+  currentDessert = dessert;
+  isModelLoaded = false;
   modalDessertName.textContent = dessert.name;
   modalDessertPrice.textContent = dessert.price;
   modalDessertDesc.textContent = dessert.description;
@@ -174,6 +178,7 @@ modelViewer.addEventListener("progress", (event) => {
 
 // Auto-calibrar cualquier modelo .glb (Meshy, Tripo3D, Polycam) a diámetro exacto de 24 cm (0.24 m)
 modelViewer.addEventListener("load", () => {
+  isModelLoaded = true;
   if (modelProgressWrap) modelProgressWrap.classList.add("hide");
   try {
     modelViewer.scale = "1 1 1";
@@ -266,20 +271,44 @@ modelViewer.addEventListener("pointerup", (e) => {
   }
 });
 
-// Lanzar AR en Android (ARCore / Scene Viewer) o iPhone (AR Quick Look)
-launchArBtn.addEventListener("click", async () => {
+// Lanzar AR de forma síncrona (compatible con iOS Safari, Android Chrome y navegadores de escáner QR)
+launchArBtn.addEventListener("click", () => {
   hapticTap(32);
+
+  if (!currentDessert) return;
+
   if (modelViewer.canActivateAR) {
     try {
-      await modelViewer.activateAR();
+      modelViewer.activateAR();
+      return;
     } catch (_err) {
-      showStatusMessage("No se pudo abrir la cámara AR. Puedes explorar el postre en 360° aquí mismo.");
+      // Continuar al fallback nativo de Android Scene Viewer si aplica
     }
-  } else {
-    showStatusMessage(
-      "Abre esta carta desde tu móvil Android (Chrome) o iPhone (Safari) para proyectar el plato sobre tu mesa a tamaño real."
-    );
   }
+
+  // Fallback directo para Android (funciona incluso desde lectores QR integrados o navegadores in-app)
+  const ua = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(ua);
+  if (isAndroid) {
+    const absModelUrl = new URL(currentDessert.model, window.location.href).href;
+    const resizable = isScaleLocked ? "false" : "true";
+    const sceneViewerUrl =
+      `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(absModelUrl)}` +
+      `&mode=ar_preferred&title=${encodeURIComponent(currentDessert.name)}` +
+      `&resizable=${resizable}#Intent;scheme=https;package=com.google.ar.core;` +
+      `action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end;`;
+    window.location.href = sceneViewerUrl;
+    return;
+  }
+
+  if (!isModelLoaded) {
+    showStatusMessage("Terminando de preparar el postre en 3D… inténtalo de nuevo en un momento.");
+    return;
+  }
+
+  showStatusMessage(
+    "Abre esta carta en Safari (iPhone) o Chrome (Android) para proyectar el plato sobre tu mesa."
+  );
 });
 
 modelViewer.addEventListener("ar-status", (event) => {
