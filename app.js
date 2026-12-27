@@ -1,4 +1,4 @@
-const CACHE_BUST = `v4-${Date.now()}`;
+const CACHE_BUST = `v5-${Date.now()}`;
 const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
@@ -8,7 +8,7 @@ const DESSERTS = [
     description: "Cremosa al horno con compota de frutos rojos",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_tarta_queso.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/tarta_queso.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/tarta_queso.glb?${CACHE_BUST}`
   },
   {
@@ -17,7 +17,7 @@ const DESSERTS = [
     description: "Corazón fundido de cacao con helado de vainilla",
     allergens: "Alérgenos: gluten, lácteos, huevo",
     price: "9,00 €",
-    image: `./web-assets/images/dessert_coulant.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/coulant_chocolate.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/coulant_chocolate.glb?${CACHE_BUST}`
   },
   {
@@ -26,7 +26,7 @@ const DESSERTS = [
     description: "Mascarpone artesanal, café y cacao puro",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,00 €",
-    image: `./web-assets/images/dessert_tiramisu.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/tiramisu.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/tiramisu.glb?${CACHE_BUST}`
   },
   {
@@ -35,7 +35,7 @@ const DESSERTS = [
     description: "Crema de vainilla bourbon con azúcar caramelizado",
     allergens: "Alérgenos: lácteos, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_creme_brulee.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/creme_brulee.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/creme_brulee.glb?${CACHE_BUST}`
   },
   {
@@ -44,7 +44,7 @@ const DESSERTS = [
     description: "Bizcocho tibio de chocolate, avellanas y vainilla",
     allergens: "Alérgenos: gluten, lácteos, frutos secos",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_brownie.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/brownie.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/brownie.glb?${CACHE_BUST}`
   },
   {
@@ -53,7 +53,7 @@ const DESSERTS = [
     description: "Crujientes artesanos con taza de chocolate negro",
     allergens: "Alérgenos: gluten, lácteos",
     price: "7,50 €",
-    image: `./web-assets/images/dessert_churros.jpg?${CACHE_BUST}`,
+    image: `./web-assets/images/churros.jpg?${CACHE_BUST}`,
     model: `./web-assets/models/churros.glb?${CACHE_BUST}`
   }
 ];
