@@ -1,4 +1,5 @@
-const ASSET_VERSION = "v3";
+const CACHE_BUST = `v4-${Date.now()}`;
+const TARGET_PLATE_DIAMETER_M = 0.24;
 
 const DESSERTS = [
   {
@@ -7,8 +8,8 @@ const DESSERTS = [
     description: "Cremosa al horno con compota de frutos rojos",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_tarta_queso.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/tarta_queso.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_tarta_queso.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/tarta_queso.glb?${CACHE_BUST}`
   },
   {
     id: "coulant_chocolate",
@@ -16,8 +17,8 @@ const DESSERTS = [
     description: "Corazón fundido de cacao con helado de vainilla",
     allergens: "Alérgenos: gluten, lácteos, huevo",
     price: "9,00 €",
-    image: `./web-assets/images/dessert_coulant.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/coulant_chocolate.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_coulant.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/coulant_chocolate.glb?${CACHE_BUST}`
   },
   {
     id: "tiramisu",
@@ -25,8 +26,8 @@ const DESSERTS = [
     description: "Mascarpone artesanal, café y cacao puro",
     allergens: "Alérgenos: lácteos, gluten, huevo",
     price: "8,00 €",
-    image: `./web-assets/images/dessert_tiramisu.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/tiramisu.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_tiramisu.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/tiramisu.glb?${CACHE_BUST}`
   },
   {
     id: "creme_brulee",
@@ -34,8 +35,8 @@ const DESSERTS = [
     description: "Crema de vainilla bourbon con azúcar caramelizado",
     allergens: "Alérgenos: lácteos, huevo",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_creme_brulee.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/creme_brulee.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_creme_brulee.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/creme_brulee.glb?${CACHE_BUST}`
   },
   {
     id: "brownie",
@@ -43,8 +44,8 @@ const DESSERTS = [
     description: "Bizcocho tibio de chocolate, avellanas y vainilla",
     allergens: "Alérgenos: gluten, lácteos, frutos secos",
     price: "8,50 €",
-    image: `./web-assets/images/dessert_brownie.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/brownie.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_brownie.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/brownie.glb?${CACHE_BUST}`
   },
   {
     id: "churros",
@@ -52,8 +53,8 @@ const DESSERTS = [
     description: "Crujientes artesanos con taza de chocolate negro",
     allergens: "Alérgenos: gluten, lácteos",
     price: "7,50 €",
-    image: `./web-assets/images/dessert_churros.jpg?${ASSET_VERSION}`,
-    model: `./web-assets/models/churros.glb?${ASSET_VERSION}`
+    image: `./web-assets/images/dessert_churros.jpg?${CACHE_BUST}`,
+    model: `./web-assets/models/churros.glb?${CACHE_BUST}`
   }
 ];
 
@@ -141,6 +142,7 @@ function openArModal(dessert) {
   arStatusMsg.classList.add("hidden");
   arStatusMsg.textContent = "";
 
+  modelViewer.scale = "1 1 1";
   modelViewer.setAttribute("poster", dessert.image);
   modelViewer.setAttribute("src", dessert.model);
   modelViewer.setAttribute("alt", `${dessert.name} en plato de 24 cm a escala real`);
@@ -150,6 +152,26 @@ function openArModal(dessert) {
   arModal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
+
+// Auto-calibrar cualquier modelo .glb (Meshy, Tripo3D, Polycam) a diámetro exacto de 24 cm (0.24 m)
+modelViewer.addEventListener("load", () => {
+  try {
+    modelViewer.scale = "1 1 1";
+    const dims = modelViewer.getDimensions();
+    const maxHorizontal = Math.max(dims.x, dims.z);
+    if (maxHorizontal > 0.001) {
+      const factor = TARGET_PLATE_DIAMETER_M / maxHorizontal;
+      if (Math.abs(factor - 1.0) > 0.04) {
+        modelViewer.scale = `${factor.toFixed(4)} ${factor.toFixed(4)} ${factor.toFixed(4)}`;
+      }
+    }
+    if (typeof modelViewer.updateFraming === "function") {
+      modelViewer.updateFraming();
+    }
+  } catch (_err) {
+    // Continuar con escala original si el navegador no soporta getDimensions
+  }
+});
 
 function closeArModal() {
   arModal.classList.add("hidden");
